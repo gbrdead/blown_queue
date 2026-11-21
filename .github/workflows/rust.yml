@@ -1,0 +1,38 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  all:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+      - uses: actions/checkout@v7
+      
+      - name: apt update
+        run: sudo apt update
+        
+      - name: Install tools
+        run: sudo apt install -y rustup
+        
+      - name: Install Rust
+        run: rustup install --profile minimal --default nightly
+        
+      - name: Run tests in release profile
+        working-directory: rust
+        run: cargo test --profile release
+        
+      - name: Run tests in debug profile
+        working-directory: rust
+        run: cargo test --profile debug

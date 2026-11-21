@@ -29,7 +29,9 @@ jobs:
     env:
       CC: ${{ matrix.compiler.cc }}
       CXX: ${{ matrix.compiler.cxx }}
+      CFLAGS: -O3
       CXXFLAGS: -O3
+      CPPFLAGS: -I${HOME}/include -Wall
 
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +51,7 @@ jobs:
         
       - name: configure
         working-directory: c++
-        run: CPPFLAGS="-I ${HOME}/include" ./configure
+        run: ./configure
         
       - name: make
         working-directory: c++
