@@ -11,7 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,7 +25,7 @@ import com.google.common.util.concurrent.Uninterruptibles;
 
 public abstract class BlownQueueTest
 {
-	protected static final int MAX_SIZE = 5;
+	private static final int MAX_SIZE = 5;
 	
 	private BlownQueue<Long> queue;
 	
@@ -48,13 +49,13 @@ public abstract class BlownQueueTest
 		Set<Long> portions = Collections.synchronizedSet(new HashSet<>());
 		Set<Long> retrievedPortions = Collections.synchronizedSet(new HashSet<>());
 		
-		int producerCount = BlownQueueTest.MAX_SIZE * 10;
-		int consumerCount = BlownQueueTest.MAX_SIZE * 10;
-		List<Thread> producers = new ArrayList<>(producerCount);
-		List<Thread> consumers = new ArrayList<>(consumerCount);
+		int PRODUCER_COUNT = BlownQueueTest.MAX_SIZE * 10;
+		int CONSUMER_COUNT = BlownQueueTest.MAX_SIZE * 10;
+		List<Thread> producers = new ArrayList<>(PRODUCER_COUNT);
+		List<Thread> consumers = new ArrayList<>(CONSUMER_COUNT);
 		
-		CountDownLatch producersLatch = new CountDownLatch(producerCount + 1);
-		for (int i = 0; i < producerCount; i++)
+		CyclicBarrier producersBarrier = new CyclicBarrier(PRODUCER_COUNT + 1);
+		for (int i = 0; i < PRODUCER_COUNT; i++)
 		{
 			Thread producer = new Thread(() ->
 			{
@@ -69,8 +70,15 @@ public abstract class BlownQueueTest
 					}
 				}
 				
-				producersLatch.countDown();
-				Uninterruptibles.awaitUninterruptibly(producersLatch);
+				try
+				{
+					producersBarrier.await();
+				}
+				catch (InterruptedException | BrokenBarrierException e)
+				{
+					throw new RuntimeException(e);
+				}
+				
 				for (long portion : myPortions)
 				{
 					try
@@ -88,10 +96,10 @@ public abstract class BlownQueueTest
 		}
 		
 		assertEquals(0, this.queue.getSize());
-		producersLatch.countDown();
+		producersBarrier.await();
 		while (this.queue.getSize() == 0);
 
-		for (int i = 0; i < consumerCount; i++)
+		for (int i = 0; i < CONSUMER_COUNT; i++)
 		{
 			Thread consumer = new Thread(() ->
 			{
@@ -147,7 +155,7 @@ public abstract class BlownQueueTest
 			}
 		});
 		consumer.start();
-		Uninterruptibles.sleepUninterruptibly(1, TimeUnit.MILLISECONDS);
+		Uninterruptibles.sleepUninterruptibly(100, TimeUnit.MILLISECONDS);
 		
 		assertEquals(Thread.State.WAITING, consumer.getState());
 		
@@ -201,9 +209,9 @@ public abstract class BlownQueueTest
 	public void testMultipleMutexesDeadlock()
 		throws Exception
 	{
-		this.queue = BlownQueue.createConcurrentBlownQueue(1);
-		long count = 1000000;
-		
+		this.queue = this.createQueue(1);
+
+		long COUNT = 1000000;
 		long consumedPortions[] = new long[1];
 		consumedPortions[0] = 0;
 		
@@ -231,7 +239,7 @@ public abstract class BlownQueueTest
 			{
 				try
 				{
-					for (long i = 0; i < count; i++)
+					for (long i = 0; i < COUNT; i++)
 					{
 						this.queue.addPortion(i);
 					}
@@ -263,6 +271,6 @@ public abstract class BlownQueueTest
 			}
 		}
 		
-		assertEquals(count, consumedPortions[0]);
+		assertEquals(COUNT, consumedPortions[0]);
 	}
 }

@@ -8,6 +8,9 @@ concurrent-queue = "2.5"
 crossbeam-queue = "0.3"
 crossbeam = "0.8"
 
+[dev-dependencies]
+rand = "0.10"
+
 [lib]
 name = "blown_queue"
 path = "src/blown_queue.rs"

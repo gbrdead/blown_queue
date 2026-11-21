@@ -11,6 +11,8 @@
 #include <memory>
 #include <new>
 #include <cmath>
+#include <climits>
+#include <algorithm>
 
 #include "blown_queue_config.h"
 
@@ -78,13 +80,12 @@ class BlownQueue :
     public MPMC_PortionQueue<E>
 {
 private:
-	alignas(std::hardware_destructive_interference_size) std::atomic<std::size_t> size;
-	std::size_t maxSize;
+	alignas(std::hardware_destructive_interference_size) std::atomic<std::ptrdiff_t> size;
+	std::ptrdiff_t maxSize;
 
 	alignas(std::hardware_destructive_interference_size) std::mutex mutex;
 	alignas(std::hardware_destructive_interference_size) std::condition_variable notFullCondition;
 	alignas(std::hardware_destructive_interference_size) std::condition_variable notEmptyCondition;
-	alignas(std::hardware_destructive_interference_size) std::condition_variable emptyCondition;
 
     alignas(std::hardware_destructive_interference_size) std::atomic<bool> aProducerIsWaiting;
     alignas(std::hardware_destructive_interference_size) std::atomic<bool> aConsumerIsWaiting;
@@ -124,11 +125,10 @@ private:
 template <typename E>
 BlownQueue<E>::BlownQueue(std::size_t maxSize, std::unique_ptr<NonBlockingQueue<E>> nonBlockingQueue) :
 	size(0),
-    maxSize(maxSize),
+    maxSize(maxSize > PTRDIFF_MAX ? PTRDIFF_MAX : maxSize),
     mutex(),
 	notFullCondition(),
 	notEmptyCondition(),
-    emptyCondition(),
 	aProducerIsWaiting(false),
 	aConsumerIsWaiting(false),
 	nonBlockingQueue(std::move(nonBlockingQueue)),
@@ -246,16 +246,10 @@ std::optional<E> BlownQueue<E>::retrievePortion()
         	this->notEmptyCondition.wait(*lock);
         }
     }
-    std::size_t newSize = this->size.fetch_sub(1, std::memory_order_acq_rel) - 1;
+    // this->size may be 0 at this point. That is why it needs to be signed.
+    this->size.fetch_sub(1, std::memory_order_release);
 
     this->notifyAllWaitingProducers(lock);
-
-    if (newSize == 0)
-    {
-    	this->lockMutex(lock);
-        this->emptyCondition.notify_one();
-    }
-
     return portion;
 }
 
@@ -270,7 +264,8 @@ void BlownQueue<E>::stopConsumers()
 template <typename E>
 std::size_t BlownQueue<E>::getSize()
 {
-    return this->size.load(std::memory_order_relaxed);
+    std::ptrdiff_t size = this->size.load(std::memory_order_relaxed);
+    return size < 0 ? 0 : size;
 }
 
 template <typename E>
@@ -390,7 +385,7 @@ inline std::unique_ptr<BlownQueue<E>> createRamalheteBlownQueue(std::size_t maxS
 template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createVyukovBlownQueue(std::size_t maxSize)
 {
-	maxSize = 1 << (unsigned)std::floor(std::log2((long double)maxSize));
+	maxSize = std::max(1 << (unsigned)std::floor(std::log2((long double)maxSize)), 2);
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<VyukovPortionQueue<E>>(maxSize);
 	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }

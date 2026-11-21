@@ -10,6 +10,6 @@ public class TransferBlownQueueTest
     public BlownQueue<Long> createQueue(int maxSize)
         throws Exception
     {
-        return BlownQueue.createTransferBlownQueue(BlownQueueTest.MAX_SIZE);
+        return BlownQueue.createTransferBlownQueue(maxSize);
     }
 }

@@ -10,6 +10,6 @@ public class ConcurrentBlownQueueTest
     public BlownQueue<Long> createQueue(int maxSize)
         throws Exception
     {
-        return BlownQueue.createConcurrentBlownQueue(BlownQueueTest.MAX_SIZE);
+        return BlownQueue.createConcurrentBlownQueue(maxSize);
     }
 }

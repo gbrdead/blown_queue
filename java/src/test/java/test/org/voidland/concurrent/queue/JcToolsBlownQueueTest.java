@@ -10,6 +10,6 @@ public class JcToolsBlownQueueTest
     public BlownQueue<Long> createQueue(int maxSize)
         throws Exception
     {
-        return BlownQueue.createJcToolsBlownQueue(BlownQueueTest.MAX_SIZE);
+        return BlownQueue.createJcToolsBlownQueue(maxSize);
     }
 }

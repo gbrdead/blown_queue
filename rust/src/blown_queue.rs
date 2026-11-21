@@ -8,7 +8,7 @@ include!("mpmc_portion_queue.rs");
 include!("non_blocking_queue.rs");
 
 
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::AtomicIsize;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
@@ -19,8 +19,8 @@ use std::sync::MutexGuard;
 
 struct Size
 {
-    size: AtomicUsize,
-    maxSize: usize
+    size: AtomicIsize,
+    maxSize: isize
 }
 
 pub struct BlownQueue<E>
@@ -30,7 +30,6 @@ pub struct BlownQueue<E>
     mutex: CachePadded<Mutex<bool>>,
     notFullCondition: CachePadded<Condvar>,
     notEmptyCondition: CachePadded<Condvar>,
-    emptyCondition: CachePadded<Condvar>,
     
     aProducerIsWaiting: CachePadded<AtomicBool>,
     aConsumerIsWaiting: CachePadded<AtomicBool>,
@@ -52,13 +51,13 @@ impl<E: Send + Sync + 'static> BlownQueue<E>
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
 
-        pub fn createCrossbeamArrayPortionQueue(maxSize: usize) -> Self
+    pub fn createCrossbeamArrayBlownQueue(maxSize: usize) -> Self
     {
         let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(CrossbeamArrayPortionQueue::<E>::new(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
 
-    pub fn createCrossbeamSegPortionQueue(maxSize: usize) -> Self
+    pub fn createCrossbeamSegBlownQueue(maxSize: usize) -> Self
     {
         let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(CrossbeamSegPortionQueue::<E>::new(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
@@ -78,13 +77,12 @@ impl<E: Send + Sync + 'static> BlownQueue<E>
             sizes: CachePadded::new(
                 Size
                 {
-                    size: AtomicUsize::new(0),
-                    maxSize: maxSize
+                    size: AtomicIsize::new(0),
+                    maxSize: isize::try_from(maxSize).unwrap_or(isize::MAX)
                 }),
             mutex: CachePadded::new(Mutex::new(false)),
             notFullCondition: CachePadded::new(Condvar::new()),
             notEmptyCondition: CachePadded::new(Condvar::new()),
-            emptyCondition: CachePadded::new(Condvar::new()),
             aProducerIsWaiting: CachePadded::new(AtomicBool::new(false)),
             aConsumerIsWaiting: CachePadded::new(AtomicBool::new(false)),
             nonBlockingQueue: CachePadded::new(nonBlockingQueue)
@@ -118,7 +116,7 @@ impl<E: Send + Sync + 'static> BlownQueue<E>
         }        
     }
 
-        fn waitOnCondition(cond: &Condvar, lock: &mut Option<MutexGuard<'_, bool>>)
+    fn waitOnCondition(cond: &Condvar, lock: &mut Option<MutexGuard<'_, bool>>)
     {
         let theLock : Option<MutexGuard<'_, bool>> = lock.take();
         let _ = lock.insert(cond.wait(theLock.unwrap()).unwrap());
@@ -197,16 +195,10 @@ impl<E: Send + Sync + 'static> MPMC_PortionQueue<E> for BlownQueue<E>
                 BlownQueue::<E>::waitOnCondition(&self.notEmptyCondition, &mut lock);
             }
         }
-        
-        let newSize: usize = self.sizes.size.fetch_sub(1, Ordering::AcqRel) - 1;
+        // this->size may be 0 at this point. That is why it needs to be signed.        
+        self.sizes.size.fetch_sub(1, Ordering::Release);
         
         self.notifyAllWaitingProducers(&mut lock);
-        
-        if newSize == 0
-        {
-            self.lockMutexIfNecessary(&mut lock);
-            self.emptyCondition.notify_one();
-        }
         
         portion
     }
@@ -220,11 +212,11 @@ impl<E: Send + Sync + 'static> MPMC_PortionQueue<E> for BlownQueue<E>
     
     fn getSize(&self) -> usize
     {
-        self.sizes.size.load(Ordering::Relaxed)
+        usize::try_from(self.sizes.size.load(Ordering::Relaxed)).unwrap_or(0)
     }
     
     fn getMaxSize(&self) -> usize
     {
-        self.sizes.maxSize
+        usize::try_from(self.sizes.maxSize).unwrap()
     }
 }

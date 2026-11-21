@@ -78,7 +78,6 @@ public class BlownQueue<E>
     private ReentrantLock mutex;
     private Condition notFullCondition;
     private Condition notEmptyCondition;
-    private Condition emptyCondition;
     
     private AtomicBoolean aProducerIsWaiting;
     private AtomicBoolean aConsumerIsWaiting;
@@ -127,7 +126,7 @@ public class BlownQueue<E>
      */
     public static <E> BlownQueue<E> createJcToolsBlownQueue(int maxSize)
     {
-    	maxSize = 1 << (31 - Integer.numberOfLeadingZeros(maxSize));
+    	maxSize = Math.max(1 << (31 - Integer.numberOfLeadingZeros(maxSize)), 2);
     	NonBlockingQueue<E> nonBlockingQueue = new StandardNonBlockingQueue<>(new MpmcArrayQueue<>(maxSize));
         return new BlownQueue<E>(maxSize, nonBlockingQueue);
     }
@@ -147,7 +146,6 @@ public class BlownQueue<E>
         this.mutex = new ReentrantLock();
         this.notFullCondition = this.mutex.newCondition();
         this.notEmptyCondition = this.mutex.newCondition();
-        this.emptyCondition = this.mutex.newCondition();
 
         this.aProducerIsWaiting = new AtomicBoolean(false);
         this.aConsumerIsWaiting = new AtomicBoolean(false);
@@ -275,17 +273,10 @@ public class BlownQueue<E>
 	                this.notEmptyCondition.await();
 	        	}
 	        }
-	        
-	        int newSize = this.size.decrementAndGet();
+	        this.size.decrementAndGet();
 	        
 	        this.notifyAllWaitingProducers();
 	        
-	        if (newSize == 0)
-	        {
-	        	this.lockMutex();
-	            this.emptyCondition.signal();
-	        }
-	
 	        return portion;
     	}
     	finally
