@@ -8,7 +8,7 @@ DISTCLEANFILES = blown_queue_config.h
 voidland_includedir = $(includedir)/voidland/blown_queue
 
 dist_voidland_include_HEADERS = \
-    src/voidland/blown_queue/MPMC_PortionQueue.hpp \
+    src/voidland/blown_queue/MpmcPortionQueue.hpp \
     src/voidland/blown_queue/BlownQueue.hpp \
     src/voidland/blown_queue/NonBlockingQueue.hpp
 nodist_voidland_include_HEADERS = blown_queue_config.h

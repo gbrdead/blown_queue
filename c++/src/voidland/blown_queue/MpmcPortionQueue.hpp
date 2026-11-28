@@ -19,7 +19,7 @@ namespace voidland::concurrent::queue
  * <br>
  * General usage pattern:<br>
  * {@code
- * MPMC_PortionQueue<E>* queue = ...;
+ * MpmcPortionQueue<E>* queue = ...;
  *
  * ...	// Active use of the queue.
  *
@@ -34,10 +34,10 @@ namespace voidland::concurrent::queue
  * @param <E> the type of the portions (elements) in the queue
  */
 template <typename E>
-class MPMC_PortionQueue
+class MpmcPortionQueue
 {
 public:
-    virtual ~MPMC_PortionQueue();
+    virtual ~MpmcPortionQueue();
 
 	/**
 	 * Adds a portion to the queue by copying it, waiting for the queue to become non-full if necessary.
@@ -88,7 +88,7 @@ public:
 };
 
 template <typename E>
-MPMC_PortionQueue<E>::~MPMC_PortionQueue()
+MpmcPortionQueue<E>::~MpmcPortionQueue()
 {
 }
 

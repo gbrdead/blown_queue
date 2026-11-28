@@ -10,7 +10,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.jctools.queues.MpmcArrayQueue;
 
 /**
- * An {@link MPMC_PortionQueue} that internally uses a lock-free queue.
+ * An {@link MpmcPortionQueue} that internally uses a lock-free queue.
  * <br><br>
  * If any operation needs waiting, it will block and the CPU will be yielded to another thread.<br>
  * Blocking is performed as rarely and for as shortly as possible.<br>
@@ -40,7 +40,7 @@ import org.jctools.queues.MpmcArrayQueue;
  * @param <E> the type of the portions (elements) in the queue
  */
 public class BlownQueue<E>
-        implements MPMC_PortionQueue<E>
+        implements MpmcPortionQueue<E>
 {
 	/**
 	 * A thin wrapper of a lock-free queue.<br>

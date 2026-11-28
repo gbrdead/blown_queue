@@ -10,7 +10,7 @@ import java.util.Optional;
  * <br>
  * General usage pattern:<br>
  * <pre>{@code
- * MPMC_PortionQueue<E> queue = ...;
+ * MpmcPortionQueue<E> queue = ...;
  * 
  * ...	// Active use of the queue.
  * 
@@ -22,7 +22,7 @@ import java.util.Optional;
  * 
  * @param <E> the type of the portions (elements) in the queue
  */
-public interface MPMC_PortionQueue<E>
+public interface MpmcPortionQueue<E>
 {
 	/**
 	 * Adds a portion to the queue, waiting for the queue to become non-full if necessary.

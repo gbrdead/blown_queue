@@ -2,7 +2,7 @@
 #define __VOIDLAND_MOSTLY_NON_BLOCKING_PORTION_QUEUE_HPP__
 
 #include "NonBlockingQueue.hpp"
-#include "MPMC_PortionQueue.hpp"
+#include "MpmcPortionQueue.hpp"
 
 #include <atomic>
 #include <mutex>
@@ -37,7 +37,7 @@ namespace voidland::concurrent::queue
 #endif
 
 /**
- * An {@link MPMC_PortionQueue} that internally uses a lock-free queue.
+ * An {@link MpmcPortionQueue} that internally uses a lock-free queue.
  * <br>
  * If any operation needs waiting, it will block and the CPU will be yielded to another thread.<br>
  * Blocking is performed as rarely and for as shortly as possible.<br>
@@ -77,7 +77,7 @@ namespace voidland::concurrent::queue
  */
 template <typename E>
 class BlownQueue :
-    public MPMC_PortionQueue<E>
+    public MpmcPortionQueue<E>
 {
 private:
 	alignas(std::hardware_destructive_interference_size) std::atomic<std::ptrdiff_t> size;

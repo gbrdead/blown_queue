@@ -29,7 +29,7 @@ pub trait NonBlockingQueue<E> : Send + Sync
     ///
     /// # Returns
     /// [`Ok`] if the element was added successfully; [`Err`] containing `element` if the maximum size of the queue would be exceeded
-    fn tryEnqueue(&self, element: E) -> Result<(), E>;
+    fn try_enqueue(&self, element: E) -> Result<(), E>;
     
     /// Attempts to retrieve an element from the queue.
     ///
@@ -37,7 +37,7 @@ pub trait NonBlockingQueue<E> : Send + Sync
     ///
     /// # Returns
     /// the retrieved element; [`None`] if the queue is empty
-    fn tryDequeue(&self) -> Option<E>;
+    fn try_dequeue(&self) -> Option<E>;
 }
 
 
@@ -49,15 +49,15 @@ struct ConcurrentQueue<E>
 
 impl<E> ConcurrentQueue<E>
 {
-    pub fn bounded(maxSize: usize) -> Self
+    pub fn bounded(max_size: usize) -> Self
     {
         Self
         {
-            queue: concurrent_queue::ConcurrentQueue::<E>::bounded(maxSize)
+            queue: concurrent_queue::ConcurrentQueue::<E>::bounded(max_size)
         }
     }
     
-    pub fn unbounded(_maxSize: usize) -> Self
+    pub fn unbounded(_max_size: usize) -> Self
     {
         Self
         {
@@ -68,7 +68,7 @@ impl<E> ConcurrentQueue<E>
 
 impl<E: Send + Sync> NonBlockingQueue<E> for ConcurrentQueue<E>
 {
-    fn tryEnqueue(&self, element: E) -> Result<(), E>
+    fn try_enqueue(&self, element: E) -> Result<(), E>
     {
         match self.queue.push(element)
         {
@@ -77,7 +77,7 @@ impl<E: Send + Sync> NonBlockingQueue<E> for ConcurrentQueue<E>
         }
     }
     
-    fn tryDequeue(&self) -> Option<E>
+    fn try_dequeue(&self) -> Option<E>
     {
         match self.queue.pop()
         {
@@ -96,23 +96,23 @@ struct CrossbeamArrayQueue<E>
 
 impl<E> CrossbeamArrayQueue<E>
 {
-    pub fn new(maxSize: usize) -> Self
+    pub fn new(max_size: usize) -> Self
     {
         Self
         {
-            queue: ArrayQueue::<E>::new(maxSize)
+            queue: ArrayQueue::<E>::new(max_size)
         }
     }
 }
 
 impl<E: Send + Sync> NonBlockingQueue<E> for CrossbeamArrayQueue<E>
 {
-    fn tryEnqueue(&self, element: E) -> Result<(), E>
+    fn try_enqueue(&self, element: E) -> Result<(), E>
     {
         self.queue.push(element)
     }
     
-    fn tryDequeue(&self) -> Option<E>
+    fn try_dequeue(&self) -> Option<E>
     {
         self.queue.pop()
     }
@@ -127,7 +127,7 @@ struct CrossbeamSegQueue<E>
 
 impl<E> CrossbeamSegQueue<E>
 {
-    pub fn new(_maxSize: usize) -> Self
+    pub fn new(_max_size: usize) -> Self
     {
         Self
         {
@@ -138,13 +138,13 @@ impl<E> CrossbeamSegQueue<E>
 
 impl<E: Send + Sync> NonBlockingQueue<E> for CrossbeamSegQueue<E>
 {
-    fn tryEnqueue(&self, element: E) -> Result<(), E>
+    fn try_enqueue(&self, element: E) -> Result<(), E>
     {
         self.queue.push(element);
         Ok(())
     }
     
-    fn tryDequeue(&self) -> Option<E>
+    fn try_dequeue(&self) -> Option<E>
     {
         self.queue.pop()
     }
@@ -152,15 +152,15 @@ impl<E: Send + Sync> NonBlockingQueue<E> for CrossbeamSegQueue<E>
 
 
 
-struct AsyncMPMC_Queue<E>
+struct AsyncMpmcChannelQueue<E>
 {
     sender: Sender<E>,
     receiver: Receiver<E>
 }
 
-impl<E> AsyncMPMC_Queue<E>
+impl<E> AsyncMpmcChannelQueue<E>
 {
-    pub fn new(_maxSize: usize) -> Self
+    pub fn new(_max_size: usize) -> Self
     {
         let (sender, receiver): (Sender<E>, Receiver<E>) = channel::<E>();
         Self
@@ -171,15 +171,15 @@ impl<E> AsyncMPMC_Queue<E>
     }
 }
 
-impl<E: Send + Sync> NonBlockingQueue<E> for AsyncMPMC_Queue<E>
+impl<E: Send + Sync> NonBlockingQueue<E> for AsyncMpmcChannelQueue<E>
 {
-    fn tryEnqueue(&self, element: E) -> Result<(), E>
+    fn try_enqueue(&self, element: E) -> Result<(), E>
     {
         let _ = self.sender.send(element);
         Ok(())
     }
     
-    fn tryDequeue(&self) -> Option<E>
+    fn try_dequeue(&self) -> Option<E>
     {
         match self.receiver.try_recv()
         {
