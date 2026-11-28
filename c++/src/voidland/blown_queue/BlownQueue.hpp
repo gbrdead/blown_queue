@@ -32,8 +32,8 @@ namespace voidland::concurrent::queue
 
 
 #if defined(__GNUC__) && !defined(__clang__)
-	#pragma GCC diagnostic push
-	#pragma GCC diagnostic ignored "-Winterference-size"
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Winterference-size"
 #endif
 
 /**
@@ -80,18 +80,18 @@ class BlownQueue :
     public MpmcPortionQueue<E>
 {
 private:
-	alignas(std::hardware_destructive_interference_size) std::atomic<std::ptrdiff_t> size;
-	std::ptrdiff_t maxSize;
+    alignas(std::hardware_destructive_interference_size) std::atomic<std::ptrdiff_t> size;
+    std::ptrdiff_t maxSize;
 
-	alignas(std::hardware_destructive_interference_size) std::mutex mutex;
-	alignas(std::hardware_destructive_interference_size) std::condition_variable notFullCondition;
-	alignas(std::hardware_destructive_interference_size) std::condition_variable notEmptyCondition;
+    alignas(std::hardware_destructive_interference_size) std::mutex mutex;
+    alignas(std::hardware_destructive_interference_size) std::condition_variable notFullCondition;
+    alignas(std::hardware_destructive_interference_size) std::condition_variable notEmptyCondition;
 
     alignas(std::hardware_destructive_interference_size) std::atomic<bool> aProducerIsWaiting;
     alignas(std::hardware_destructive_interference_size) std::atomic<bool> aConsumerIsWaiting;
 
     // Keep the wrapped queue as a separately allocated object, otherwise the performance will suffer.
-	alignas(std::hardware_destructive_interference_size) std::unique_ptr<NonBlockingQueue<E>> nonBlockingQueue;
+    alignas(std::hardware_destructive_interference_size) std::unique_ptr<NonBlockingQueue<E>> nonBlockingQueue;
     bool workDone;
 
 public:
@@ -99,7 +99,7 @@ public:
      * Creates a {@link BlownQueue}.
      *
      * @param maxSize the maximum number of portions in the queue;
-     * 		may be exceeded occasionally by up to the number of producer threads (but only if the wrapped queue is unbounded)
+     *         may be exceeded occasionally by up to the number of producer threads (but only if the wrapped queue is unbounded)
      * @param nonBlockingQueue a wrapper for the backing lock-free queue
      */
     BlownQueue(std::size_t maxSize, std::unique_ptr<NonBlockingQueue<E>> nonBlockingQueue);
@@ -118,20 +118,20 @@ private:
 };
 
 #if defined(__GNUC__) && !defined(__clang__)
-	#pragma GCC diagnostic pop
+    #pragma GCC diagnostic pop
 #endif
 
 
 template <typename E>
 BlownQueue<E>::BlownQueue(std::size_t maxSize, std::unique_ptr<NonBlockingQueue<E>> nonBlockingQueue) :
-	size(0),
+    size(0),
     maxSize(maxSize > PTRDIFF_MAX ? PTRDIFF_MAX : maxSize),
     mutex(),
-	notFullCondition(),
-	notEmptyCondition(),
-	aProducerIsWaiting(false),
-	aConsumerIsWaiting(false),
-	nonBlockingQueue(std::move(nonBlockingQueue)),
+    notFullCondition(),
+    notEmptyCondition(),
+    aProducerIsWaiting(false),
+    aConsumerIsWaiting(false),
+    nonBlockingQueue(std::move(nonBlockingQueue)),
     workDone(false)
 {
 }
@@ -139,10 +139,10 @@ BlownQueue<E>::BlownQueue(std::size_t maxSize, std::unique_ptr<NonBlockingQueue<
 template <typename E>
 inline void BlownQueue<E>::lockMutex(std::unique_ptr<std::unique_lock<std::mutex>>& lock)
 {
-	if (!lock)
-	{
-		lock = std::make_unique<std::unique_lock<std::mutex>>(this->mutex);
-	}
+    if (!lock)
+    {
+        lock = std::make_unique<std::unique_lock<std::mutex>>(this->mutex);
+    }
 }
 
 template <typename E>
@@ -151,8 +151,8 @@ inline void BlownQueue<E>::notifyAllWaitingProducers(std::unique_ptr<std::unique
     bool expected = true;
     if (this->aProducerIsWaiting.compare_exchange_strong(expected, false, std::memory_order_acq_rel, std::memory_order_relaxed))
     {
-		this->lockMutex(lock);
-		this->notFullCondition.notify_all();
+        this->lockMutex(lock);
+        this->notFullCondition.notify_all();
     }
 }
 
@@ -162,8 +162,8 @@ inline void BlownQueue<E>::notifyAllWaitingConsumers(std::unique_ptr<std::unique
     bool expected = true;
     if (this->aConsumerIsWaiting.compare_exchange_strong(expected, false, std::memory_order_acq_rel, std::memory_order_relaxed))
     {
-		this->lockMutex(lock);
-		this->notEmptyCondition.notify_all();
+        this->lockMutex(lock);
+        this->notEmptyCondition.notify_all();
     }
 }
 
@@ -178,27 +178,27 @@ void BlownQueue<E>::addPortion(const E& portion)
 template <typename E>
 void BlownQueue<E>::addPortion(E&& portion)
 {
-	std::unique_ptr<std::unique_lock<std::mutex>> lock;
+    std::unique_ptr<std::unique_lock<std::mutex>> lock;
 
     while (true)
     {
         if (this->size.load(std::memory_order_acquire) >= this->maxSize)
         {
-        	this->lockMutex(lock);
+            this->lockMutex(lock);
 
             while (true)
             {
-            	bool expectedProducerIsWaiting = false;
-            	bool theOnlyWaitingProducer = this->aProducerIsWaiting.compare_exchange_strong(expectedProducerIsWaiting, true, std::memory_order_acq_rel, std::memory_order_relaxed);
+                bool expectedProducerIsWaiting = false;
+                bool theOnlyWaitingProducer = this->aProducerIsWaiting.compare_exchange_strong(expectedProducerIsWaiting, true, std::memory_order_acq_rel, std::memory_order_relaxed);
 
-            	if (this->size.load(std::memory_order_acquire) < this->maxSize)
-            	{
-            		if (theOnlyWaitingProducer)
-            		{
-            			this->aProducerIsWaiting.store(false, std::memory_order_release);
-            		}
-            		break;
-            	}
+                if (this->size.load(std::memory_order_acquire) < this->maxSize)
+                {
+                    if (theOnlyWaitingProducer)
+                    {
+                        this->aProducerIsWaiting.store(false, std::memory_order_release);
+                    }
+                    break;
+                }
 
                 this->notFullCondition.wait(*lock);
             }
@@ -206,7 +206,7 @@ void BlownQueue<E>::addPortion(E&& portion)
 
         if (this->nonBlockingQueue->tryEnqueue(std::move(portion)))
         {
-        	break;
+            break;
         }
     }
     this->size.fetch_add(1, std::memory_order_release);
@@ -217,33 +217,33 @@ void BlownQueue<E>::addPortion(E&& portion)
 template <typename E>
 std::optional<E> BlownQueue<E>::retrievePortion()
 {
-	std::unique_ptr<std::unique_lock<std::mutex>> lock;
+    std::unique_ptr<std::unique_lock<std::mutex>> lock;
 
     E portion;
     if (!this->nonBlockingQueue->tryDequeue(portion))
     {
-    	this->lockMutex(lock);
+        this->lockMutex(lock);
 
         while (true)
         {
-        	bool expectedConsumerIsWaiting = false;
-        	bool theOnlyWaitingConsumer = this->aConsumerIsWaiting.compare_exchange_strong(expectedConsumerIsWaiting, true, std::memory_order_acq_rel, std::memory_order_relaxed);
+            bool expectedConsumerIsWaiting = false;
+            bool theOnlyWaitingConsumer = this->aConsumerIsWaiting.compare_exchange_strong(expectedConsumerIsWaiting, true, std::memory_order_acq_rel, std::memory_order_relaxed);
 
-        	if (this->nonBlockingQueue->tryDequeue(portion))
-        	{
-        		if (theOnlyWaitingConsumer)
-        		{
-        			this->aConsumerIsWaiting.store(false, std::memory_order_release);
-        		}
-        		break;
-        	}
+            if (this->nonBlockingQueue->tryDequeue(portion))
+            {
+                if (theOnlyWaitingConsumer)
+                {
+                    this->aConsumerIsWaiting.store(false, std::memory_order_release);
+                }
+                break;
+            }
 
             if (this->workDone)
             {
                 return std::nullopt;
             }
 
-        	this->notEmptyCondition.wait(*lock);
+            this->notEmptyCondition.wait(*lock);
         }
     }
     // this->size may be 0 at this point. That is why it needs to be signed.
@@ -256,9 +256,9 @@ std::optional<E> BlownQueue<E>::retrievePortion()
 template <typename E>
 void BlownQueue<E>::stopConsumers()
 {
-	std::lock_guard lock(this->mutex);
-	this->workDone = true;
-	this->notEmptyCondition.notify_all();
+    std::lock_guard lock(this->mutex);
+    this->workDone = true;
+    this->notEmptyCondition.notify_all();
 }
 
 template <typename E>
@@ -290,7 +290,7 @@ template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createAtomicBlownQueue(std::size_t maxSize)
 {
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<AtomicPortionQueue<E>>(maxSize);
-	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
+    return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }
 
 #endif
@@ -310,7 +310,7 @@ template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createConcurrentBlownQueue(std::size_t maxSize)
 {
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<ConcurrentPortionQueue<E>>(maxSize);
-	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
+    return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }
 
 #endif
@@ -330,7 +330,7 @@ template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createLockfreeBlownQueue(std::size_t maxSize)
 {
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<LockfreePortionQueue<E>>(maxSize);
-	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
+    return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }
 
 #endif
@@ -343,7 +343,7 @@ inline std::unique_ptr<BlownQueue<E>> createLockfreeBlownQueue(std::size_t maxSi
  *
  * @tparam E the type of the portions (elements) in the queue
  * @param maxSize the maximum number of portions in the queue;
- * 		may be exceeded occasionally by up to the number of producer threads
+ *         may be exceeded occasionally by up to the number of producer threads
  *
  * @return the created @ref voidland::concurrent::queue::BlownQueue
  */
@@ -351,7 +351,7 @@ template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createMichaelScottBlownQueue(std::size_t maxSize)
 {
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<MichaelScottPortionQueue<E>>(maxSize);
-	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
+    return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }
 
 /**
@@ -359,7 +359,7 @@ inline std::unique_ptr<BlownQueue<E>> createMichaelScottBlownQueue(std::size_t m
  *
  * @tparam E the type of the portions (elements) in the queue
  * @param maxSize the maximum number of portions in the queue;
- * 		may be exceeded occasionally by up to the number of producer threads
+ *         may be exceeded occasionally by up to the number of producer threads
  *
  * @return the created @ref voidland::concurrent::queue::BlownQueue
  */
@@ -367,7 +367,7 @@ template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createRamalheteBlownQueue(std::size_t maxSize)
 {
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<RamalhetePortionQueue<E>>(maxSize);
-	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
+    return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }
 
 /**
@@ -381,14 +381,14 @@ inline std::unique_ptr<BlownQueue<E>> createRamalheteBlownQueue(std::size_t maxS
 template <typename E>
 inline std::unique_ptr<BlownQueue<E>> createVyukovBlownQueue(std::size_t maxSize)
 {
-	maxSize = std::max(1 << (unsigned)std::floor(std::log2((long double)maxSize)), 2);
+    maxSize = std::max(1 << (unsigned)std::floor(std::log2((long double)maxSize)), 2);
     std::unique_ptr<queue::NonBlockingQueue<E>> nonBlockingQueue = std::make_unique<VyukovPortionQueue<E>>(maxSize);
-	return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
+    return std::make_unique<BlownQueue<E>>(maxSize, std::move(nonBlockingQueue));
 }
 
 #endif
 
 
-}	// namespace voidland::concurrent::queue
+}    // namespace voidland::concurrent::queue
 
 #endif

@@ -4,7 +4,7 @@ import org.voidland.concurrent.queue.BlownQueue;
 
 
 public class JcToolsBlownQueueTest
-	extends BlownQueueTest
+    extends BlownQueueTest
 {
     @Override
     public BlownQueue<Long> createQueue(int maxSize)

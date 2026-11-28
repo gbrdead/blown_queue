@@ -6,16 +6,16 @@ import org.voidland.concurrent.queue.BlownQueue.NonBlockingQueue;
 
 
 class StandardNonBlockingQueue<E> 
-	implements NonBlockingQueue<E>
+    implements NonBlockingQueue<E>
 {
-	private Queue<E> queue;
-	
-	
-	public StandardNonBlockingQueue(Queue<E> nonBlockingQueue)
-	{
-		this.queue = nonBlockingQueue;
-	}
-	
+    private Queue<E> queue;
+    
+    
+    public StandardNonBlockingQueue(Queue<E> nonBlockingQueue)
+    {
+        this.queue = nonBlockingQueue;
+    }
+    
     @Override
     public boolean tryEnqueue(E portion)
     {

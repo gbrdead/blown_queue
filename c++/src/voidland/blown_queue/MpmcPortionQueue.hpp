@@ -21,7 +21,7 @@ namespace voidland::concurrent::queue
  * {@code
  * MpmcPortionQueue<E>* queue = ...;
  *
- * ...	// Active use of the queue.
+ * ...    // Active use of the queue.
  *
  * queue->stopConsumers();
  * // Each consumer will get an empty portion and should interpret this as a signal to stop using the queue.
@@ -39,42 +39,42 @@ class MpmcPortionQueue
 public:
     virtual ~MpmcPortionQueue();
 
-	/**
-	 * Adds a portion to the queue by copying it, waiting for the queue to become non-full if necessary.
-	 *
-	 * @param portion the portion (element) to be added
-	 */
+    /**
+     * Adds a portion to the queue by copying it, waiting for the queue to become non-full if necessary.
+     *
+     * @param portion the portion (element) to be added
+     */
     virtual void addPortion(const E& portion) = 0;
-	/**
-	 * Adds a portion to the queue by moving it, waiting for the queue to become non-full if necessary.
-	 *
-	 * @param portion the portion (element) to be added
-	 */
+    /**
+     * Adds a portion to the queue by moving it, waiting for the queue to become non-full if necessary.
+     *
+     * @param portion the portion (element) to be added
+     */
     virtual void addPortion(E&& portion) = 0;
-	/**
-	 * Retrieves a portion from the queue, waiting for the queue to become non-empty if necessary.
-	 *
-	 * Returns {@code std::nullopt} if the queue's work is done. After a consumer receives a {@code std::nullopt} portion it must never call this method again.
-	 *
-	 * @return the retrieved portion (element); {@code std::nullopt} if the queue is empty and no more portions will ever be added to it
-	 */
+    /**
+     * Retrieves a portion from the queue, waiting for the queue to become non-empty if necessary.
+     *
+     * Returns {@code std::nullopt} if the queue's work is done. After a consumer receives a {@code std::nullopt} portion it must never call this method again.
+     *
+     * @return the retrieved portion (element); {@code std::nullopt} if the queue is empty and no more portions will ever be added to it
+     */
     virtual std::optional<E> retrievePortion() = 0;
 
-	/**
-	 * Makes sure that all consumers that have called or may call {@link retrievePortion()} get a {@code std::nullopt} portion instead of waiting.
-	 *
-	 * The portions that are already in the queue will be consumed first.
-	 * After calling this method no new portions should be added to the queue.
-	 */
+    /**
+     * Makes sure that all consumers that have called or may call {@link retrievePortion()} get a {@code std::nullopt} portion instead of waiting.
+     *
+     * The portions that are already in the queue will be consumed first.
+     * After calling this method no new portions should be added to the queue.
+     */
     virtual void stopConsumers() = 0;
 
-	/**
-	 * Returns an approximation of the number of portions in the queue.
-	 *
-	 * This method should be used only for logging.
-	 *
-	 * @return the size of the queue at some moment shortly before the method returns
-	 */
+    /**
+     * Returns an approximation of the number of portions in the queue.
+     *
+     * This method should be used only for logging.
+     *
+     * @return the size of the queue at some moment shortly before the method returns
+     */
     virtual std::size_t getSize() = 0;
 
     /**
@@ -93,6 +93,6 @@ MpmcPortionQueue<E>::~MpmcPortionQueue()
 }
 
 
-}	// namespace voidland::concurrent::queue
+}    // namespace voidland::concurrent::queue
 
 #endif

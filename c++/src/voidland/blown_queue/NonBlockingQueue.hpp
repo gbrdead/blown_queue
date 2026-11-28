@@ -8,26 +8,26 @@
 #include "blown_queue_config.h"
 
 #ifdef HAVE_ATOMIC_QUEUE
-#	include <atomic_queue/atomic_queue.h>
+#    include <atomic_queue/atomic_queue.h>
 #endif
 
 #ifdef HAVE_MOODYCAMEL_CONCURRENT_QUEUE
-#	ifdef HAVE_MOODYCAMEL_IN_INCLUDE_PATH
-#		include <concurrentqueue/moodycamel/concurrentqueue.h>
-#	else
-#		include <concurrentqueue/concurrentqueue.h>
-#	endif
+#    ifdef HAVE_MOODYCAMEL_IN_INCLUDE_PATH
+#        include <concurrentqueue/moodycamel/concurrentqueue.h>
+#    else
+#        include <concurrentqueue/concurrentqueue.h>
+#    endif
 #endif
 
 #ifdef HAVE_BOOST_LOCKFREE
-#	include <boost/lockfree/queue.hpp>
+#    include <boost/lockfree/queue.hpp>
 #endif
 
 #ifdef HAVE_XENIUM
-#	include <xenium/reclamation/generic_epoch_based.hpp>
-#	include <xenium/michael_scott_queue.hpp>
-#	include <xenium/ramalhete_queue.hpp>
-#	include <xenium/vyukov_bounded_queue.hpp>
+#    include <xenium/reclamation/generic_epoch_based.hpp>
+#    include <xenium/michael_scott_queue.hpp>
+#    include <xenium/ramalhete_queue.hpp>
+#    include <xenium/vyukov_bounded_queue.hpp>
 #endif
 
 
@@ -51,17 +51,17 @@ template <typename E>
 class NonBlockingQueue
 {
 public:
-	virtual ~NonBlockingQueue();
+    virtual ~NonBlockingQueue();
 
-	/**
-	 * Attempts to add an element to the queue.<br>
-	 * This method must never block.<br>
-	 * If the wrapped queue is unbounded, this method is expected to always return {@code true}.
-	 *
-	 * @param element the element to be added
-	 * @return {@code true} if the element was added successfully; {@code false} if the maximum size of the queue would be exceeded
-	 */
-	virtual bool tryEnqueue(E&& element) = 0;
+    /**
+     * Attempts to add an element to the queue.<br>
+     * This method must never block.<br>
+     * If the wrapped queue is unbounded, this method is expected to always return {@code true}.
+     *
+     * @param element the element to be added
+     * @return {@code true} if the element was added successfully; {@code false} if the maximum size of the queue would be exceeded
+     */
+    virtual bool tryEnqueue(E&& element) = 0;
 
     /**
      * Attempts to retrieve an element from the queue.<br>
@@ -70,7 +70,7 @@ public:
      * @param element the retrieved element
      * @return {@code true} if an element was retrieved; {@code false} if the queue is empty
      */
-	virtual bool tryDequeue(E& element) = 0;
+    virtual bool tryDequeue(E& element) = 0;
 };
 
 template <typename E>
@@ -99,7 +99,7 @@ public:
 
 template <typename E>
 AtomicPortionQueue<E>::AtomicPortionQueue(std::size_t maxSize) :
-	queue(maxSize)
+    queue(maxSize)
 {
 }
 
@@ -117,7 +117,7 @@ bool AtomicPortionQueue<E>::tryDequeue(E& portion)
 }
 
 
-#endif	// HAVE_ATOMIC_QUEUE
+#endif    // HAVE_ATOMIC_QUEUE
 
 
 
@@ -140,7 +140,7 @@ public:
 
 template <typename E>
 ConcurrentPortionQueue<E>::ConcurrentPortionQueue(std::size_t maxSize) :
-	queue(maxSize)
+    queue(maxSize)
 {
 }
 
@@ -157,7 +157,7 @@ bool ConcurrentPortionQueue<E>::tryDequeue(E& portion)
 }
 
 
-#endif	// HAVE_MOODYCAMEL_CONCURRENT_QUEUE
+#endif    // HAVE_MOODYCAMEL_CONCURRENT_QUEUE
 
 
 
@@ -181,7 +181,7 @@ public:
 
 template <typename E>
 LockfreePortionQueue<E>::LockfreePortionQueue(std::size_t maxSize) :
-	queue(maxSize)
+    queue(maxSize)
 {
 }
 
@@ -222,7 +222,7 @@ bool LockfreePortionQueue<E>::tryDequeue(E& portion)
 }
 
 
-#endif	// HAVE_BOOST_LOCKFREE
+#endif    // HAVE_BOOST_LOCKFREE
 
 
 
@@ -245,7 +245,7 @@ public:
 
 template <typename E>
 MichaelScottPortionQueue<E>::MichaelScottPortionQueue(std::size_t maxSize) :
-	queue()
+    queue()
 {
 }
 
@@ -269,7 +269,7 @@ class RamalhetePortionQueue :
     public NonBlockingQueue<E>
 {
 private:
-	xenium::ramalhete_queue<E*, xenium::policy::reclaimer<xenium::reclamation::epoch_based<>>> queue;
+    xenium::ramalhete_queue<E*, xenium::policy::reclaimer<xenium::reclamation::epoch_based<>>> queue;
 
 public:
     RamalhetePortionQueue(std::size_t maxSize);
@@ -281,18 +281,18 @@ public:
 
 template <typename E>
 RamalhetePortionQueue<E>::RamalhetePortionQueue(std::size_t maxSize) :
-	queue()
+    queue()
 {
 }
 
 template <typename E>
 RamalhetePortionQueue<E>::~RamalhetePortionQueue()
 {
-	E* portionCopy;
-	while (this->queue.try_pop(portionCopy))
-	{
-	    delete portionCopy;
-	}
+    E* portionCopy;
+    while (this->queue.try_pop(portionCopy))
+    {
+        delete portionCopy;
+    }
 }
 
 template <typename E>
@@ -334,7 +334,7 @@ public:
 
 template <typename E>
 VyukovPortionQueue<E>::VyukovPortionQueue(std::size_t maxSize) :
-	queue(1 << (unsigned)std::ceil(std::log2((long double)maxSize)))
+    queue(1 << (unsigned)std::ceil(std::log2((long double)maxSize)))
 {
 }
 
@@ -354,6 +354,6 @@ bool VyukovPortionQueue<E>::tryDequeue(E& portion)
 #endif // HAVE_XENIUM
 
 
-}	// namespace voidland::concurrent::queue
+}    // namespace voidland::concurrent::queue
 
 #endif
