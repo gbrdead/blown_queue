@@ -41,3 +41,4 @@ If the queue stays (almost) **full**|*empty* for some time then the **producers*
 
 - [C++](https://gbrdead.github.io/blown_queue/apidocs/c++/)
 - [Java](https://gbrdead.github.io/blown_queue/apidocs/java/)
+- [Rust](https://gbrdead.github.io/blown_queue/apidocs/rust/blown_queue/)

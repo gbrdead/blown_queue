@@ -22,7 +22,7 @@
  */
 /**
  * @mainpage
- * This package implements a <a href="https://github.com/gbrdead/blown_queue">BLocking Only When Necessary Queue</a>.
+ * This library implements a <a href="https://github.com/gbrdead/blown_queue">BLocking Only When Necessary Queue</a>.
  * <br>
  * The entry point to the API is @ref voidland::concurrent::queue::BlownQueue.
  */
@@ -282,8 +282,7 @@ std::size_t BlownQueue<E>::getMaxSize()
  * Creates a @ref voidland::concurrent::queue::BlownQueue backed by an <a href="https://max0x7ba.github.io/atomic_queue/">atomic_queue</a>.
  *
  * @tparam E the type of the portions (elements) in the queue
- * @param maxSize the maximum number of portions in the queue;
- * 		may be exceeded occasionally by up to the number of producer threads
+ * @param maxSize the maximum number of portions in the queue
  *
  * @return the created @ref voidland::concurrent::queue::BlownQueue
  */
@@ -303,8 +302,7 @@ inline std::unique_ptr<BlownQueue<E>> createAtomicBlownQueue(std::size_t maxSize
  * Creates a @ref voidland::concurrent::queue::BlownQueue backed by a <a href="https://github.com/cameron314/concurrentqueue">moodycamel::ConcurrentQueue</a>.
  *
  * @tparam E the type of the portions (elements) in the queue
- * @param maxSize the maximum number of portions in the queue;
- * 		may be exceeded occasionally by up to the number of producer threads
+ * @param maxSize the maximum number of portions in the queue
  *
  * @return the created @ref voidland::concurrent::queue::BlownQueue
  */
@@ -324,8 +322,7 @@ inline std::unique_ptr<BlownQueue<E>> createConcurrentBlownQueue(std::size_t max
  * Creates a @ref voidland::concurrent::queue::BlownQueue backed by a <a href="https://www.boost.org/doc/libs/release/doc/html/doxygen/classboost_1_1lockfree_1_1queue.html">Boost lock-free queue</a>.
  *
  * @tparam E the type of the portions (elements) in the queue
- * @param maxSize the maximum number of portions in the queue;
- * 		may be exceeded occasionally by up to the number of producer threads
+ * @param maxSize the maximum number of portions in the queue
  *
  * @return the created @ref voidland::concurrent::queue::BlownQueue
  */
@@ -377,8 +374,7 @@ inline std::unique_ptr<BlownQueue<E>> createRamalheteBlownQueue(std::size_t maxS
  * Creates a @ref voidland::concurrent::queue::BlownQueue backed by a <a href="https://mpoeter.github.io/xenium/structxenium_1_1vyukov__bounded__queue.html">xenium vyukov_bounded_queue</a>.
  *
  * @tparam E the type of the portions (elements) in the queue
- * @param maxSize the maximum number of portions in the queue;
- * 		may be exceeded occasionally by up to the number of producer threads
+ * @param maxSize the maximum number of portions in the queue
  *
  * @return the created @ref voidland::concurrent::queue::BlownQueue
  */

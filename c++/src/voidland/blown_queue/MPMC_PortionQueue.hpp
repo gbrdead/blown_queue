@@ -13,8 +13,9 @@ namespace voidland::concurrent::queue
 {
 
 /**
- * A multi-producer multi-consumer bounded and waiting portion queue.<br>
- * This interface does not specify the type of synchronization of the queue.<br>
+ * A multi-producer multi-consumer bounded and waiting portion queue.
+ * This interface does not specify the type of synchronization of the queue.
+ * <br>
  * <br>
  * General usage pattern:<br>
  * {@code
@@ -24,10 +25,10 @@ namespace voidland::concurrent::queue
  *
  * queue->stopConsumers();
  * // Each consumer will get an empty portion and should interpret this as a signal to stop using the queue.
- * // Destroy queue.
+ * // Destroy the queue.
  * }
  * <br><br>
- * If you have an unrelated mechanism of terminating the consumers then calling {@link MPMC_PortionQueue::stopConsumers()}
+ * If you have an unrelated mechanism of terminating the consumers then calling {@link stopConsumers()}
  * is not necessary. Just stop using the queue when it is empty.
  *
  * @param <E> the type of the portions (elements) in the queue
@@ -52,6 +53,7 @@ public:
     virtual void addPortion(E&& portion) = 0;
 	/**
 	 * Retrieves a portion from the queue, waiting for the queue to become non-empty if necessary.
+	 *
 	 * Returns {@code std::nullopt} if the queue's work is done. After a consumer receives a {@code std::nullopt} portion it must never call this method again.
 	 *
 	 * @return the retrieved portion (element); {@code std::nullopt} if the queue is empty and no more portions will ever be added to it
@@ -60,6 +62,7 @@ public:
 
 	/**
 	 * Makes sure that all consumers that have called or may call {@link retrievePortion()} get a {@code std::nullopt} portion instead of waiting.
+	 *
 	 * The portions that are already in the queue will be consumed first.
 	 * After calling this method no new portions should be added to the queue.
 	 */
@@ -67,6 +70,7 @@ public:
 
 	/**
 	 * Returns an approximation of the number of portions in the queue.
+	 *
 	 * This method should be used only for logging.
 	 *
 	 * @return the size of the queue at some moment shortly before the method returns
@@ -75,6 +79,7 @@ public:
 
     /**
      * Returns the targeted maximum size of the queue.
+     *
      * The queue may exceed this size occasionally by just a few elements.
      *
      * @return the maximum size of the queue

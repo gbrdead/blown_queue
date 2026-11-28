@@ -4,12 +4,12 @@ import java.util.Optional;
 
 /**
  * A multi-producer multi-consumer bounded and waiting portion queue.
- * <br>
+ * <br><br>
  * This interface does not specify the type of synchronization of the queue.<br>
  * Null values are not allowed. Use {@link Optional} to bypass this restriction.<br>
  * <br>
  * General usage pattern:<br>
- * <pre> {@code
+ * <pre>{@code
  * MPMC_PortionQueue<E> queue = ...;
  * 
  * ...	// Active use of the queue.
@@ -53,13 +53,14 @@ public interface MPMC_PortionQueue<E>
 	 * The portions that are already in the queue will be consumed first.
 	 * After calling this method no new portions should be added to the queue.
 	 *  
-	 *  @throws InterruptedException if the current thread is interrupted while stopping the consumers
+	 * @throws InterruptedException if the current thread is interrupted while stopping the consumers
 	 */
 	void stopConsumers()
 		throws InterruptedException;
 	
 	/**
 	 * Returns an approximation of the number of portions in the queue.
+	 * <br>
 	 * This method should be used only for logging.
 	 * 
 	 * @return the size of the queue at some moment shortly before the method returns
@@ -68,6 +69,7 @@ public interface MPMC_PortionQueue<E>
     
     /**
      * Returns the targeted maximum size of the queue.
+     * <br>
      * The queue may exceed this size occasionally by just a few elements. 
      * 
      * @return the maximum size of the queue 

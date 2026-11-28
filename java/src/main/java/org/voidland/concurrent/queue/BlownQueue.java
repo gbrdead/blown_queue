@@ -119,8 +119,7 @@ public class BlownQueue<E>
      * Creates a {@link BlownQueue} backed by an {@link MpmcArrayQueue}.
      * 
      * @param <E> the type of the portions (elements) in the queue
-     * @param maxSize the maximum number of portions in the queue;
-     * 		may be exceeded occasionally by up to the number of producer threads
+     * @param maxSize the maximum number of portions in the queue
      * 
      * @return the created {@link BlownQueue}
      */

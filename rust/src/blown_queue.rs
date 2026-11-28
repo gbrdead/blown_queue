@@ -3,6 +3,10 @@
 
 #![feature(mpmc_channel)]
 
+//! This crate implements a <a href="https://github.com/gbrdead/blown_queue">BLocking Only When Necessary Queue</a>.
+//! <br>
+//! The entry point to the API is [BlownQueue].
+
 
 include!("mpmc_portion_queue.rs");
 include!("non_blocking_queue.rs");
@@ -23,6 +27,22 @@ struct Size
     maxSize: isize
 }
 
+/// An [`MPMC_PortionQueue`] that internally uses a lock-free queue.
+/// 
+/// If any operation needs waiting, it will block and the CPU will be yielded to another thread.<br>
+/// Blocking is performed as rarely and for as shortly as possible.<br>
+/// 
+/// Obtaining an instance of this queue can be done in one of the following ways:
+/// 1. Using one of the predefined implementations by calling its corresponding factory method. So far, these are:<br>
+/// - [`BlownQueue::createConcurrentBoundedBlownQueue`]
+/// - [`BlownQueue::createConcurrentUnboundedBlownQueue`]
+/// - [`BlownQueue::createCrossbeamArrayBlownQueue`]
+/// - [`BlownQueue::createCrossbeamSegBlownQueue`]
+/// - [`BlownQueue::createAsyncMPMC_BlownQueue`]
+/// 2. Implementing [`NonBlockingQueue`] for the lock-free queue of your choice and directly calling the constructor [`BlownQueue::new`].
+///
+/// # Arguments
+/// - `E` - the type of the portions (elements) in the queue
 pub struct BlownQueue<E>
 {
     sizes: CachePadded<Size>,
@@ -39,37 +59,84 @@ pub struct BlownQueue<E>
 
 impl<E: Send + Sync + 'static> BlownQueue<E>
 {
+    /// Creates a [`BlownQueue`] backed by a [`concurrent_queue::ConcurrentQueue::bounded`].
+    ///
+    /// # Arguments
+    /// - `E` - the type of the portions (elements) in the queue
+    /// - `maxSize` - the maximum number of portions in the queue
+    ///
+    /// # Returns
+    /// the created [`BlownQueue`]
     pub fn createConcurrentBoundedBlownQueue(maxSize: usize) -> Self
     {
-        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(ConcurrentPortionQueue::<E>::bounded(maxSize));
+        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(ConcurrentQueue::<E>::bounded(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
     
+    /// Creates a [`BlownQueue`] backed by a [`concurrent_queue::ConcurrentQueue::unbounded`].
+    ///
+    /// # Arguments
+    /// - `E` - the type of the portions (elements) in the queue
+    /// - `maxSize` - the maximum number of portions in the queue; may be exceeded occasionally by up to the number of producer threads
+    ///
+    /// # Returns
+    /// the created [`BlownQueue`]
     pub fn createConcurrentUnboundedBlownQueue(maxSize: usize) -> Self
     {
-        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(ConcurrentPortionQueue::<E>::unbounded(maxSize));
+        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(ConcurrentQueue::<E>::unbounded(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
 
+    /// Creates a [`BlownQueue`] backed by a [`crossbeam_queue::ArrayQueue`].
+    ///
+    /// # Arguments
+    /// - `E` - the type of the portions (elements) in the queue
+    /// - `maxSize` - the maximum number of portions in the queue
+    ///
+    /// # Returns
+    /// the created [`BlownQueue`]
     pub fn createCrossbeamArrayBlownQueue(maxSize: usize) -> Self
     {
-        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(CrossbeamArrayPortionQueue::<E>::new(maxSize));
+        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(CrossbeamArrayQueue::<E>::new(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
 
+    /// Creates a [`BlownQueue`] backed by a [`crossbeam_queue::SegQueue`].
+    ///
+    /// # Arguments
+    /// - `E` - the type of the portions (elements) in the queue
+    /// - `maxSize` - the maximum number of portions in the queue; may be exceeded occasionally by up to the number of producer threads
+    ///
+    /// # Returns
+    /// the created [`BlownQueue`]
     pub fn createCrossbeamSegBlownQueue(maxSize: usize) -> Self
     {
-        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(CrossbeamSegPortionQueue::<E>::new(maxSize));
+        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(CrossbeamSegQueue::<E>::new(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
 
+    /// Creates a [`BlownQueue`] backed by an [`std::sync::mpmc`] channel.
+    ///
+    /// # Arguments
+    /// - `E` - the type of the portions (elements) in the queue
+    /// - `maxSize` - the maximum number of portions in the queue; may be exceeded occasionally by up to the number of producer threads
+    ///
+    /// # Returns
+    /// the created [`BlownQueue`]
     pub fn createAsyncMPMC_BlownQueue(maxSize: usize) -> Self
     {
-        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(AsyncMPMC_PortionQueue::<E>::new(maxSize));
+        let nonBlockingQueue: Box<dyn NonBlockingQueue<E>> = Box::new(AsyncMPMC_Queue::<E>::new(maxSize));
         BlownQueue::new(maxSize, nonBlockingQueue)
     }
 
-            
+    /// Creates a [`BlownQueue`].
+    ///
+    /// # Arguments
+    /// - `maxSize` - the maximum number of portions in the queue; may be exceeded occasionally by up to the number of producer threads (but only if the wrapped queue is unbounded)
+    /// - `nonBlockingQueue` - a wrapper for the backing lock-free queue
+    ///
+    /// # Returns
+    /// the created [`BlownQueue`]
     pub fn new(maxSize: usize, nonBlockingQueue: Box<dyn NonBlockingQueue<E>>) -> Self
     {
         Self

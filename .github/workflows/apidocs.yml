@@ -64,12 +64,39 @@ jobs:
           name: java-apidocs
           path: java/target/reports/apidocs
 
+  generate_rust:
+    name: Generate Rust apidocs
+    
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v7
+      
+      - name: apt update
+        run: sudo apt update
+
+      - name: Install tools
+        run: sudo apt install -y rustup
+
+      - name: Install Rust
+        run: rustup install --profile minimal --default nightly
+
+      - name: cargo doc
+        working-directory: rust
+        run: cargo doc
+        
+      - name: Upload Rust API documentation
+        uses: actions/upload-artifact@v7
+        with:
+          name: rust-apidocs
+          path: rust/target/doc
+
   deploy:
     name: Deploy apidocs
     
     runs-on: ubuntu-latest
     
-    needs: [generate_cpp, generate_java]
+    needs: [generate_cpp, generate_java, generate_rust]
     
     permissions:
       pages: write
@@ -78,6 +105,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+      deployment: false
 
     steps:
       - name: Download C++ API documentation
@@ -91,6 +119,12 @@ jobs:
         with:
           name: java-apidocs
           path: _site/apidocs/java
+
+      - name: Download Rust API documentation
+        uses: actions/download-artifact@v8
+        with:
+          name: rust-apidocs
+          path: _site/apidocs/rust
 
       - name: Upload full API documentation
         uses: actions/upload-pages-artifact@v5
