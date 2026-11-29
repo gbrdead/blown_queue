@@ -79,11 +79,7 @@ impl<E: Send + Sync> NonBlockingQueue<E> for ConcurrentQueue<E>
     
     fn try_dequeue(&self) -> Option<E>
     {
-        match self.queue.pop()
-        {
-            Ok(element) => Some(element),
-            Err(_) => None
-        }
+        self.queue.pop().ok()
     }
 }
 
@@ -181,10 +177,6 @@ impl<E: Send + Sync> NonBlockingQueue<E> for AsyncMpmcChannelQueue<E>
     
     fn try_dequeue(&self) -> Option<E>
     {
-        match self.receiver.try_recv()
-        {
-            Ok(element) => Some(element),
-            Err(_) => None
-        }
+        self.receiver.try_recv().ok()
     }
 }

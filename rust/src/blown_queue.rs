@@ -182,7 +182,7 @@ impl<E: Send + Sync + 'static> BlownQueue<E>
 
     fn wait_on_condition(cond: &Condvar, lock: &mut Option<MutexGuard<'_, bool>>)
     {
-        let the_lock : Option<MutexGuard<'_, bool>> = lock.take();
+        let the_lock: Option<MutexGuard<'_, bool>> = lock.take();
         let _ = lock.insert(cond.wait(the_lock.unwrap()).unwrap());
     }
 }

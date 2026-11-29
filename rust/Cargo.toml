@@ -1,7 +1,12 @@
 [package]
-name = "blown_queue"
 version = "1.0.0"
+name = "blown-queue"
+description = "A mostly non-blocking MPMC queue"
+license = "Apache-2.0"
 edition = "2024"
+repository = "https://github.com/gbrdead/blown_queue/tree/master/rust"
+readme = "../README.md"
+categories = ["concurrency"]
 
 [dependencies]
 concurrent-queue = "2.5"
