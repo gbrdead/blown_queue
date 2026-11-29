@@ -1,4 +1,4 @@
-AC_INIT([blown_queue], [1.0.0], [gbr@voidland.org])
+AC_INIT([blown-queue], [1.0.0], [gbr@voidland.org])
 AM_INIT_AUTOMAKE([foreign subdir-objects])
 
 
