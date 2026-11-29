@@ -1,4 +1,5 @@
 dist_noinst_DATA = $(srcdir)/LICENSE $(srcdir)/DoxygenLayout.xml
+EXTRA_DIST = $(builddir)/apidocs
 
 
 AM_CPPFLAGS = -I$(srcdir)/src
@@ -26,10 +27,13 @@ blown_queue_tests_SOURCES = src/test/BlownQueueTest.cpp
 endif
 
 
+dist-hook: apidocs
+
 apidocs: $(dist_voidland_include_HEADERS) @builddir@/Doxyfile DoxygenLayout.xml
 	$(MKDIR_P) "@builddir@/apidocs"
 	doxygen "@builddir@/Doxyfile"
 	touch "@builddir@/apidocs"
-	
+
+
 clean-local:
 	rm -rf "@builddir@/apidocs"

@@ -40,7 +40,7 @@ jobs:
         run: sudo apt update
         
       - name: Install tools
-        run: sudo apt install -y autoconf automake libtool autoconf-archive cmake make g++ clang
+        run: sudo apt install -y autoconf automake libtool autoconf-archive cmake make g++ clang doxygen
         
       - name: autoreconf
         working-directory: c++
